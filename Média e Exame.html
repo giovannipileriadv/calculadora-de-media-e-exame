@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Média e Exame</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: coluna única. Notas no topo, resultado em destaque, análise do exame (igual à planilha), cálculo ponderado, regras recolhíveis */
+:root{
+  --bg:#f3f5fb; --surface:#ffffff; --ink:#0f1b3d; --muted:#56628a; --line:#d9deee;
+  --navy:#16337a; --gold:#f2b705; --gold-soft:#fff3c4;
+  --ok:#14773a; --ok-soft:#dff5e6; --bad:#b3261e; --bad-soft:#fde4e1; --warn-soft:#fff3c4;
+  --display:"Sora","Segoe UI",system-ui,sans-serif; --body:"Public Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1226; --surface:#151d3a; --ink:#eef1fb; --muted:#9aa6cf; --line:#2a3560;
+    --navy:#7da0ff; --gold:#f2b705; --gold-soft:#3a3210;
+    --ok:#62d68c; --ok-soft:#12301f; --bad:#ff8f86; --bad-soft:#3a1714; --warn-soft:#3a3210;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1226; --surface:#151d3a; --ink:#eef1fb; --muted:#9aa6cf; --line:#2a3560;
+  --navy:#7da0ff; --gold:#f2b705; --gold-soft:#3a3210;
+  --ok:#62d68c; --ok-soft:#12301f; --bad:#ff8f86; --bad-soft:#3a1714; --warn-soft:#3a3210;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding:24px 16px 48px}
+.wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:4px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,5vw,2.1rem);line-height:1.15;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-family:var(--display);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:700}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-weight:600;font-size:.95rem}
+.field label small{font-weight:400;color:var(--muted)}
+input[type=text]{width:100%;font:inherit;font-size:1.25rem;font-variant-numeric:tabular-nums;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=text]:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[aria-invalid=true]{border-color:var(--bad)}
+.err{color:var(--bad);font-size:.82rem;min-height:1.2em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navy)}
+.result{border-radius:14px;padding:20px;border:1.5px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.result.ok{background:var(--ok-soft);border-color:var(--ok)}
+.result.bad{background:var(--bad-soft);border-color:var(--bad)}
+.result.need{background:var(--warn-soft);border-color:var(--gold)}
+.pill{align-self:flex-start;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.result.ok .pill{background:var(--ok);color:var(--surface)}
+.result.bad .pill{background:var(--bad);color:var(--surface)}
+.result.need .pill{background:var(--gold);color:#2b2200}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,10vw,3.4rem);line-height:1.05;font-variant-numeric:tabular-nums}
+.result p{margin:4px 0 0}
+.label{font-size:.85rem;font-weight:600;color:var(--muted);margin-top:6px}
+.muted{color:var(--muted)}
+dl{margin:0;display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+dd.sim{color:var(--bad)} dd.nao{color:var(--ok)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:380px}
+th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.82rem;color:var(--muted);font-weight:600}
+tr.total td{font-weight:700;border-bottom:0}
+details summary{cursor:pointer;font-weight:600}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.note{font-size:.88rem;color:var(--muted);margin:12px 0 0}
+.warn{background:var(--warn-soft);border-radius:8px;padding:8px 10px;margin-top:10px;font-size:.9rem}
+@media (max-width:520px){.fields{gap:8px}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}input[type=text]{font-size:1.1rem}}
+@media (prefers-reduced-motion:no-preference){.result{transition:background .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Média e Exame</h1>
+    <p>Digite suas notas e veja a média, se você está aprovado e, se não estiver, quanto precisa tirar no exame.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-notas">
+    <h2 id="h-notas">Suas notas (0 a 10)</h2>
+    <div class="fields">
+      <div class="field"><label for="p1">P1 <small id="l-p1">40%</small></label><input id="p1" type="text" inputmode="decimal" autocomplete="off" value="2,5"><div class="err" id="e-p1"></div></div>
+      <div class="field"><label for="p2">P2 <small id="l-p2">50%</small></label><input id="p2" type="text" inputmode="decimal" autocomplete="off" value="4,0"><div class="err" id="e-p2"></div></div>
+      <div class="field"><label for="edp">EDP <small id="l-edp">10%</small></label><input id="edp" type="text" inputmode="decimal" autocomplete="off" value="1,0"><div class="err" id="e-edp"></div></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="clear">Limpar</button>
+      <button type="button" id="example">Carregar exemplo</button>
+    </div>
+  </section>
+
+  <section id="result" class="result" aria-live="polite"></section>
+
+  <section class="card" id="analysis" aria-labelledby="h-an">
+    <h2 id="h-an">Análise do exame</h2>
+    <dl id="dl"></dl>
+    <p class="note">O exame substitui a menor nota entre P1 e P2 e assume o peso dessa prova. A nota da EDP permanece igual. Se P1 e P2 forem iguais, a substituída é a P1.</p>
+  </section>
+
+  <section class="card" id="tablecard" aria-labelledby="h-tab">
+    <h2 id="h-tab">Cálculo da média</h2>
+    <div class="tablewrap" id="table"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Pesos e média mínima</summary>
+      <div class="rules">
+        <div class="field"><label for="w1">Peso P1 (%)</label><input id="w1" type="text" inputmode="decimal" value="40"></div>
+        <div class="field"><label for="w2">Peso P2 (%)</label><input id="w2" type="text" inputmode="decimal" value="50"></div>
+        <div class="field"><label for="we">Peso EDP (%)</label><input id="we" type="text" inputmode="decimal" value="10"></div>
+        <div class="field"><label for="mm">Média mínima</label><input id="mm" type="text" inputmode="decimal" value="6,0"></div>
+      </div>
+      <div id="wwarn"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var EPS = 1e-9;
+
+  function parse(v, max){
+    v = String(v).trim().replace(',', '.');
+    if (v === '') return {empty:true};
+    var n = Number(v);
+    if (!isFinite(n) || n < 0 || n > max) return {error:true};
+    return {n:n};
+  }
+  function f(n){ return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function f1(n){ return n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2}); }
+  function setErr(id, bad){
+    $(id).setAttribute('aria-invalid', bad ? 'true' : 'false');
+    $('e-' + id).textContent = bad ? 'Digite uma nota de 0 a 10.' : '';
+  }
+  function row(label, value, cls){ return '<div class="row"><dt>' + label + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + '>' + value + '</dd></div>'; }
+
+  function render(){
+    var w1p = parse($('w1').value,100), w2p = parse($('w2').value,100), wep = parse($('we').value,100), mmp = parse($('mm').value,10);
+    var wOk = !(w1p.empty||w1p.error||w2p.empty||w2p.error||wep.empty||wep.error||mmp.empty||mmp.error);
+    var w1 = wOk ? w1p.n : 40, w2 = wOk ? w2p.n : 50, we = wOk ? wep.n : 10, mm = wOk ? mmp.n : 6;
+    var warn = '';
+    if (!wOk) warn = 'Use pesos entre 0 e 100 e média mínima entre 0 e 10. Enquanto isso, valem 40%, 50%, 10% e média 6,0.';
+    else if (Math.abs(w1+w2+we-100) > 0.001) warn = 'Os pesos somam ' + f1(w1+w2+we) + '%, e não 100%. O cálculo segue com os valores informados.';
+    $('wwarn').innerHTML = warn ? '<div class="warn">' + warn + '</div>' : '';
+    $('l-p1').textContent = f1(w1) + '%'; $('l-p2').textContent = f1(w2) + '%'; $('l-edp').textContent = f1(we) + '%';
+
+    var P = {p1:parse($('p1').value,10), p2:parse($('p2').value,10), edp:parse($('edp').value,10)};
+    ['p1','p2','edp'].forEach(function(k){ setErr(k, !!P[k].error); });
+
+    var res = $('result'), an = $('analysis'), tc = $('tablecard');
+    if (P.p1.empty||P.p1.error||P.p2.empty||P.p2.error||P.edp.empty||P.edp.error){
+      res.className = 'result';
+      res.innerHTML = '<span class="pill">Aguardando</span><p class="muted">Preencha P1, P2 e EDP com notas de 0 a 10 para ver o resultado.</p>';
+      an.hidden = true; tc.hidden = true; return;
+    }
+    an.hidden = false; tc.hidden = false;
+
+    var p1 = P.p1.n, p2 = P.p2.n, edp = P.edp.n;
+    var c1 = p1*w1/100, c2 = p2*w2/100, ce = edp*we/100;
+    var media = c1 + c2 + ce;
+    var repl = (p1 <= p2) ? 'P1' : 'P2';
+    var wl = (repl === 'P1') ? w1 : w2;
+    var low = (repl === 'P1') ? p1 : p2;
+    var others = media - (repl === 'P1' ? c1 : c2);
+    var passed = media >= mm - EPS;
+
+    var cls, pill, msg, needTxt, extra = '';
+    if (passed){
+      cls = 'ok'; pill = 'Aprovado';
+      msg = 'Sua média atingiu o mínimo de ' + f1(mm) + '. Você não precisa de exame.';
+      needTxt = 'Aprovado';
+    } else {
+      var need = wl > 0 ? (mm - others) / (wl/100) : Infinity;
+      if (!(need <= 10 + EPS)){
+        cls = 'bad'; pill = 'Não aprovado: precisa de exame';
+        msg = 'Sua média está abaixo de ' + f1(mm) + '. Mesmo com 10,0 no exame, no lugar da ' + repl + ' (' + f(low) + '), a média chegaria a ' + f(others + 10*wl/100) + ': não é possível alcançar a aprovação.';
+        needTxt = 'Acima de 10,0';
+        extra = '<div class="label">Nota necessária no exame</div><div class="big">Acima de 10,0</div>';
+      } else {
+        var needR = Math.ceil(need*100 - EPS)/100;
+        cls = 'need'; pill = 'Não aprovado: precisa de exame';
+        msg = 'Sua média está abaixo de ' + f1(mm) + '. O exame substitui a menor nota entre P1 e P2 (a ' + repl + ', ' + f(low) + ') e assume o peso dela. Com essa nota, a média passa a ser ' + f1(mm) + '.';
+        needTxt = f(needR);
+        extra = '<div class="label">Nota necessária no exame</div><div class="big">' + f(needR) + '</div>';
+      }
+    }
+    res.className = 'result ' + cls;
+    res.innerHTML = '<span class="pill">' + pill + '</span><div class="label">Média final</div><div class="big">' + f(media) + '</div>' + extra + '<p>' + msg + '</p>';
+
+    $('dl').innerHTML =
+      row('Média final inicial', f(media)) +
+      row('Menor nota entre P1 e P2', f(low) + ' (' + repl + ')') +
+      row('Precisa de exame?', passed ? 'NÃO' : 'SIM', passed ? 'nao' : 'sim') +
+      row('Nota mínima no exame (para média ' + f1(mm) + ')', needTxt);
+
+    var rows = [['P1',w1,p1,c1],['P2',w2,p2,c2],['EDP',we,edp,ce]];
+    var t = '<table><thead><tr><th>Avaliação</th><th>Peso</th><th>Nota</th><th>Nota ponderada</th></tr></thead><tbody>';
+    rows.forEach(function(r){ t += '<tr><td>' + r[0] + '</td><td>' + f1(r[1]) + '%</td><td>' + f(r[2]) + '</td><td>' + f(r[3]) + '</td></tr>'; });
+    t += '<tr class="total"><td>Média</td><td>' + f1(w1+w2+we) + '%</td><td></td><td>' + f(media) + '</td></tr></tbody></table>';
+    $('table').innerHTML = t;
+  }
+
+  ['p1','p2','edp','w1','w2','we','mm'].forEach(function(id){ $(id).addEventListener('input', render); });
+  $('clear').addEventListener('click', function(){ ['p1','p2','edp'].forEach(function(id){ $(id).value=''; }); render(); $('p1').focus(); });
+  $('example').addEventListener('click', function(){ $('p1').value='2,5'; $('p2').value='4,0'; $('edp').value='1,0'; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
